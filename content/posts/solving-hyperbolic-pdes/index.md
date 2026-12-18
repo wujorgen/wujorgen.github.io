@@ -1,5 +1,7 @@
 +++ 
 draft = false
+type = "post"
+showTableOfContents = true
 date = 2026-06-14
 title = "Solving Hyperbolic PDEs"
 description = ""

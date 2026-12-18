@@ -1,5 +1,7 @@
 +++ 
 draft = false
+type = "post"
+showTableOfContents = true
 date = 2026-06-08T23:20:42-04:00
 title = 'Streamfunction Vorticity'
 description = ""

@@ -1,11 +1,13 @@
 +++ 
 draft = true
+type = "post"
+showTableOfContents = true
 date = 2026-12-17T15:02:34-05:00
-title = "Generative Tensor Network"
-description = "Generative Modeling with Matrix Product States"
-slug = ""
+title = "Generative Modeling with Matrix Product States"
+description = "Tensor network methods for learning high-dimensional joint probability distributions."
+slug = "generative-mps"
 authors = []
-tags = ['Quantum', 'ML', 'Tensor Networks']
+tags = ['ML', 'Tensor Networks']
 categories = []
 externalLink = ""
 series = []
@@ -138,243 +140,108 @@ Some other notes:
     - Potential usefulness of momentum / adaptive optimizers (e.g. Adam) as gradients become small.
     - Open question: how best to carry optimizer state between active pairs as bond dimensions change?
 
-## Direct Sampling
-
-- An advantage of the MPS representation: explicit conditional distributions permit direct, site-by-site sampling.
-- One option: normalize the MPS and use the built-in ITensor sampling routine (requires the appropriate canonical form).
-- Alternative: sample the MPS without globally normalizing it first, starting at site $N$ with the orthogonality center placed there.
-    - The probabilities are normalized locally at each site.
-
-At site $N$:
+# Direct Sampling
+An advantage of the MPS representation is that it is relatively simple to compute explicit conditional distributions at each site.
+This permits direct, site-by-site sampling.
+We start at site $N$ with the orthogonality center placed there.
+Then, the probability of that site returning a $0$ or $1$ when sampled is calculated as follows, where $P_N(0) + P_N(1) = 1$.
 
 $$
 P_N(0) =
 \frac{\|A^{(N)}\delta_{\nu_N=0}\|^2}
 {\|A^{(N)}\delta_{\nu_N=0}\|^2 + \|A^{(N)}\delta_{\nu_N=1}\|^2}
 $$
-
 $$
 P_N(1) =
 \frac{\|A^{(N)}\delta_{\nu_N=1}\|^2}
 {\|A^{(N)}\delta_{\nu_N=0}\|^2 + \|A^{(N)}\delta_{\nu_N=1}\|^2}
 $$
 
-- $P_N(0) + P_N(1) = 1$.
-- Draw the bit $x_N$ according to its probability: `rand() < p0 ? 0 : 1`.
-- Retain the slice of the tensor corresponding to the observed bit:
+Once the probability is calculated, we can sample bit $\nu_N$ using this ternary psuedo-code thing: `rand() < p0 ? 0 : 1`.
 
-$$
-r = A^{(N)}\delta_{\nu_N=x_N}
-$$
-
-- At site $N-1$, account for the bit realized at site $N$.
-
+When sampling site $N-1$, the observation at site $N$ alters the conditional distribution at $N-1$.
+So, we must tetain the slice of the tensor corresponding to the observed bit, using $r = A^{(N)}\delta_{\nu_N=x_N}$.
 In general, for $k=N-1,\ldots,1$:
-
-$$
-q_k(b) = \|A^{(k)}\delta_{\nu_k=b}\,r\|^2,
-\qquad b\in\{0,1\}
-$$
-
-$$
-P_k(b\mid x_{k+1},\ldots,x_N)
-= \frac{q_k(b)}{q_k(0)+q_k(1)}
-$$
-
+- Calculate $q_k(b) = \|A^{(k)}\delta_{\nu_k=b}\,r\|^2$ where $b\in\{0,1\}$
+- Calculate the probabilities as $P_k(b\mid x_{k+1},\ldots,x_N) = \frac{q_k(b)}{q_k(0)+q_k(1)}$
 - Sample $x_k$ from the conditional distribution.
-- Update the retained vector:
+- Update the retained vector: $r \gets A^{(k)}\delta_{\nu_k=x_k}r$
 
-$$
-r \gets A^{(k)}\delta_{\nu_k=x_k}\,r
-$$
-
-- Continue until all sites have been sampled.
-- Previously realized bits select the tensor slices that contribute to the conditional distribution at the current site.
-- No need for rejection sampling or explicit construction of the joint distribution.
-- Sampling cost scales linearly with the number of sites for fixed bond and physical dimensions.
-
-
+The above process is repeated until all sites have been sampled. The sampling cost scales linearly with the number of sites for fixed bond and physical dimensions.
 
 # Results
 
-### Uniform Bars & Stripes
+For a demonstration we will train the MPS on the "Uniform Bars & Stripes" dataset, which is a synthetic dataset of $n\times m$ binary black and white images.
+As the name suggests, an image can contain either bars or stripes but not both.
+- Bars: any subset of the $n$ rows is black.
+- Stripes: any subset of the $m$ columns is black.
+- All-black and all-white images belong to both categories.
+- Number of unique images (including the all-black and all-white images): $|\mathcal{T}| = 2^n + 2^m - 2$
 
-#### Dataset
+For a $4\times4$ dataset, there are 30 unique images.
+The 16 pixel image is flattened into a 16-element vector, and a MPS with 16 sites is trained.
+The minimum achievable training NLL is $\mathcal{L}_\mathrm{min} = \ln(30) \approx 3.401197$, which is one of the ways we can check for success.
 
-- Synthetic dataset of $n\times m$ binary black and white images.
-    - Bars: any subset of the $n$ rows is black.
-    - Stripes: any subset of the $m$ columns is black.
-    - All-black and all-white images belong to both categories.
-- Number of unique images (including the all-black and all-white images):
+## Training
 
-$$
-|\mathcal{T}| = 2^n + 2^m - 2
-$$
+We expect to see that the MPS memorizes all 30 data points with equal probabilities and assigns zero probability to invalid images.
+The discrete KL divergence will be to evaluate how well the sampled distribution matches the target distribution (which is simply a uniform distribution).
 
-- For the $4\times4$ dataset:
-    - 30 unique images, all equally probable.
-    - Flatten each image into a 16-element vector.
-    - Model using an MPS with 16 sites.
-    - Minimum achievable training NLL:
+The following hyperparameters are used:
+- 100 sweeps
+- Learning rate $\eta=0.025$
+- Maximum bond dimension $\chi_\mathrm{max}=16$
+- SVD cutoff $10^{-10}$
 
-$$
-\mathcal{L}_\mathrm{min} = \ln(30) \approx 3.401197
-$$
-
-#### Training and Sampling
-
-- Goal: MPS memorizes all 30 data points with equal probabilities and assigns zero probability to invalid images.
-- Discrete KL divergence to evaluate how well the sampled distribution matches the uniform target:
-
+And, the discrete KL divergence is:
 $$
 D_{\mathrm{KL}}(P\|Q) = \sum_x P(x)\ln\left(\frac{P(x)}{Q(x)}\right)
 $$
-
-$$
-P(\boldsymbol{\nu}_j) = \frac{n_j}{N_s},
-\qquad Q(\boldsymbol{\nu}_j) = \frac{1}{30}
-$$
-
+where:
+- $P(\boldsymbol{\nu}_j) = \frac{n_j}{N_s}$
+- $Q(\boldsymbol{\nu}_j) = \frac{1}{30}$
 - $n_j$: number of observations of valid image $j$; $N_s$: total number of sampled images.
-- Since no invalid images were sampled in this run, the empirical distribution is entirely supported on the 30 valid images.
-- KL divergence is zero when the distributions are identical.
 
-Training hyperparameters:
-
-- 100 sweeps.
-- Learning rate $\eta=0.025$.
-- Maximum bond dimension $\chi_\mathrm{max}=16$.
-- SVD cutoff $10^{-10}$.
-
-- Final NLL: $3.4012$, in agreement with the original paper.
-
+The training loss (shown below) converges to a NLL of $3.4012$, which is in agreement with the original paper.
 ![](DEMO_RESULTS/bars_stripes_loss.png)
 
-- Samples drawn from the trained MPS:
-
+We also draw samples from the trained MPS:
 ![](DEMO_RESULTS/bars_stripes_samples_4x4.png)
 
-- Observed $D_{\mathrm{KL}}=0.0004$ over 50,000 samples.
-- No invalid samples drawn.
-- Histogram of samples, with a unique ID assigned to each image.
-
+Over 50,000 samples, the KL divergence was observed to be $D_{\mathrm{KL}}=0.0004$.
+Importantly, no invalid samples drawn.
+A histogram of samples is shown below, with a unique ID assigned to each image.
 ![](DEMO_RESULTS/histogram_sample.png)
 
-#### Bond Dimension and Expressive Capability
+## Bond Dimension and Expressive Capability
 
-- Visualize the learned bond dimensions by reshaping the sites back into the original image dimensions.
-    - Sites color coded by bond dimension to their right.
-    - Connections between sites labeled with bond dimension; illustrate flattening order.
-    - Last site padded with zero for visualization ($N-1$ bonds for $N$ sites).
-
+The original paper also included some experiments where the bond dimension was varied, so we will replicate that here.
+We can visualize the learned bond dimensions by reshaping the sites back into the original image dimensions.
+The sites are color coded by bond dimension to their right, and connections between sites are labeled with bond dimension. They also illustrate the flattening order.
+(The last site is padded with zero for visualization ($N-1$ bonds for $N$ sites).)
 ![](DEMO_RESULTS/bond_dimensions.png)
 
-- Vary maximum bond dimension:
-
-$$
-\chi_\mathrm{max}\in\{16,14,12,10,8,6,4\}
-$$
-
-- Keep other hyperparameters fixed.
-- Compare final NLL, KL divergence, and sampling validity as bond dimension varies.
+We can also vary the maximum bond dimension as $\chi_\mathrm{max}\in\{16,14,12,10,8,6,4\}$, while keeping other hyperparameters fixed.
+Then, we can compare the final NLL and KL divergence as bond dimension varies.
+Somewhat unsurprisingly, if we know a maximum bond dimension of 16 is required to fully learn the data, restricting the max bond dimension produces worse results.
 
 ![](DEMO_RESULTS/error_wrt_chi.png)
 
-- Hyperparameters in the original paper not fully specified.
-    - Chosen to reproduce the reported Bars & Stripes results.
-    - Different hyperparameters can produce substantially larger bond dimensions.
-- Training, sampling and bond-dimension trends suggest that the replicated algorithm behaves as expected.
+A final note: hyperparameters in the original paper not fully specified.
+Values here were chosen to reproduce the reported Bars & Stripes results.
+Different hyperparameters can produce substantially larger bond dimensions.
+Regardless, the training, sampling and bond-dimension trends suggest that the replicated algorithm behaves as expected.
 
+# Summary
 
+This project involved replicating an DMRG-like algorithm for optimizing and using an MPS for generative modeling.
+The DMRG-like algorithm was implemented in Julia using the ITensor ecosystem, and results have been obtained on the uniform Bars & Stripes dataset that match the original paper.
 
-#### Bond Dimensions and Sampling
+I also made a multithreaded implementation of the algorithm, which parallelizes over the computation of the data term in the loss function gradient.
+This was done since I tried to get good results on a downsampled version of the MNIST handwritten digit dataset, which was very computationally intensive.
+Those results aren't shown here since this post is already way too long, and since they're not very good.
+(I've also not tried moving this to a GPU yet.)
 
-- Plot the bond dimensions obtained from `linkdims`, with the last element padded by zero.
-- Bond dimension grows toward the center of the MPS, reaching the cap of 800.
-- Greater capacity to represent correlations across the central bipartitions.
-
-![](mnist_bond_dimensions.png)
-
-- Samples from the MPS after training:
-
-![](mnist_samples_3x3.png)
-
-- Some recognizable digit-like features, but not yet accurately generating digits.
-- Training incomplete due to computational cost.
-- Observation from Bars & Stripes experiments: small improvements in NLL near convergence can still noticeably improve sample quality.
-
-## Summary
-
-- Successfully replicated:
-    - DMRG-like algorithm for optimizing an MPS according to negative log-likelihood.
-    - Preliminary multithreaded implementation and environment caching.
-    - Results on the uniform Bars & Stripes dataset.
-    - Effect of bond dimension on expressive capability.
-    - Preliminary results on downsampled MNIST.
-- Incomplete / future work:
-    - Experiments with random patterns (large number of experiments required).
-    - Further MNIST training for accurate generation of handwritten digits.
-    - GPU implementation (suggested by the original paper; not tested here).
-
-## References
+# References
 
 - Han et al., *Unsupervised Generative Modeling Using Matrix Product States*, Physical Review X (2018).
-
-### Implementation and Multithreading
-
-- Implemented in Julia using ITensor / ITensorMPS.
-- Computation of each data point's contribution to the gradient is independent of all other data points (embarrassingly parallel).
-- Naive implementation: repeatedly contract left and right environments for each data point at each active pair.
-    - Poor scaling as both the number of MPS sites and dataset size increase.
-- Precompute right environments for the forward sweep and left environments for the reverse sweep.
-    - Update the environment behind the active sites as the sweep proceeds.
-    - Avoid repeating the same contractions.
-
-Naive implementation:
-
-```text
-Sweep complete, loss is: 216.83022238231501
-1043.482054 seconds
-(19.54 G allocations: 2.026 TiB ...)
-```
-
-Caching environments:
-
-```text
-Sweep complete, loss is: 216.83022238231501
-39.881516 seconds
-(167.10 M allocations: 21.077 GiB ...)
-```
-
-- Same loss, significantly reduced computation and allocations.
-
-
-### MNIST
-
-#### Dataset
-
-- Standard benchmark dataset for computer vision.
-- Subset of 1,000 images.
-- Original image dimensions: $28\times28$ (784 pixels).
-- Downsampled to $14\times14$ (196 pixels) for computational cost reasons.
-- Binarized and flattened into 196-element vectors.
-- MPS contains 196 sites.
-
-<!-- Verify the paths to MNIST assets when transferring to the Hugo post. -->
-
-![](mnist_data_3x3.png)
-
-#### Training
-
-- Original paper unclear on training specifics apart from maximum bond dimension (runtime, hardware, sweeps, truncation cutoff, etc.).
-- Hyperparameters:
-    - Maximum bond dimension $\chi_\mathrm{max}=800$.
-    - Random initial MPS: `random_mps(sites; linkdims=6)`.
-    - 20 sweeps with cutoff $10^{-9}$.
-    - Remaining 105 sweeps with cutoff $10^{-13}$ after observing a plateau.
-- Parallelized the data contribution across 32 CPU cores.
-- Approximately 30 hours of wall time on the Pitt CRC cluster.
-- Training stopped early due to CPU time and allocation limits.
-- NLL continues to decrease, but more slowly than for Bars & Stripes.
-
-![](results_mnist_OJNzzz/loss_history.png)

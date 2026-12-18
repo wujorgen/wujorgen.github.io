@@ -1,0 +1,1 @@
+<!-- Anything in this file gets written to the homepage in gokarna theme -->

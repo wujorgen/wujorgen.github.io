@@ -1,5 +1,7 @@
 +++ 
 draft = false
+type = "post"
+showTableOfContents = true
 date = "2026-06-28"
 title = "Iterative Methods and Parallelization for Solving PDEs"
 description = ""
