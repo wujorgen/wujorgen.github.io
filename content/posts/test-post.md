@@ -1,6 +1,8 @@
 +++
+type = "post"
+showTableOfContents = true
 title = 'Test Post'
-date = 2026-06-08T23:08:28-04:00
+date = ""
 draft = true
 summary = ""
 categories = []

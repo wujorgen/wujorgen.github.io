@@ -1,5 +1,7 @@
 +++ 
 draft = false
+type = "post"
+showTableOfContents = true
 date = 2026-06-13
 title = 'Staggered Grid'
 description = ""

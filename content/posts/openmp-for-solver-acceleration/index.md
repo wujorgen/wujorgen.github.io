@@ -1,5 +1,7 @@
 +++ 
 draft = true
+type = "post"
+showTableOfContents = true
 date = ""
 title = "OpenMP for CFD"
 description = ""

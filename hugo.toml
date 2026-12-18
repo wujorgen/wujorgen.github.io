@@ -1,8 +1,12 @@
 baseurl = ""
 title = "Jorgen Wu"
-theme = "hugo-coder"
+theme = "gokarna"
 language = "en"
 defaultcontentlanguage = "en"
+# copyright = "All rights reserved."
+
+[outputs]
+  home = ["HTML", "RSS", "SearchIndex"]
 
 [pagination]
 pagerSize = 20
@@ -17,19 +21,27 @@ pagerSize = 20
   [markup.goldmark]
     [markup.goldmark.renderer]
       unsafe = true
+  [markup.tableOfContents]
+    startLevel = 1
+    endLevel = 3
+    ordered = false
 
 [params]
   author = "Jorgen Wu"
   info = "Engineer, Researcher, Creator"
-  description = "Jorgen Wu's personal website"
+  # description = "Jorgen Wu's personal website"
+  # description = "Notes on scientific computing, quantum algorithms, and machine learning."
+  description = "Exploring computational science, emerging computing paradigms, and whatever else catches my interest."
   keywords = "blog,developer,personal"
   avatarurl = "images/pfp_square.jpg"
   #gravatar = "wujorgen@gmail.com"
+  metaKeywords = ["Jorgen", "Wu"]
 
   faviconSVG = "/img/favicon.svg"
   favicon_32 = "/img/favicon-32x32.png"
   favicon_16 = "/img/favicon-16x16.png"
 
+  footer = "Jorgen Wu"  # this is what shows up before copyright statement but after the copyright date
   since = 2026
 
   enableTwemoji = true
@@ -44,6 +56,34 @@ pagerSize = 20
   katex = true
 
   maxSeeAlsoItems = 5
+
+  showPostsOnHomePage = "recent"
+  numberPostsOnHomePage = 3
+
+  customHeadHTML = '''
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css">
+
+  <script defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js">
+  </script>
+
+  <script defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js">
+  </script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "$$", right: "$$", display: true},
+          {left: "$", right: "$", display: false}
+        ],
+        throwOnError: false
+      });
+    });
+  </script>
+  '''
 
 [taxonomies]
   category = "categories"
@@ -70,7 +110,7 @@ pagerSize = 20
   weight = 1
   url = "about/"
 [[menu.main]]
-  name = "Blog"
+  name = "Posts"
   weight = 2
   url  = "posts/"
 

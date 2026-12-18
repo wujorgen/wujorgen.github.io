@@ -1,4 +1,5 @@
 +++ 
+type = "post"
 draft = true
 date = {{ .Date }}
 title = ""
@@ -9,4 +10,5 @@ tags = []
 categories = []
 externalLink = ""
 series = []
+showTableOfContents = true
 +++
