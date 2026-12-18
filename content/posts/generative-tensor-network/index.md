@@ -1,5 +1,5 @@
 +++ 
-draft = true
+draft = false
 type = "post"
 showTableOfContents = true
 date = 2026-12-17T15:02:34-05:00
