@@ -28,9 +28,9 @@ Here, the projection method will be implemented on a staggered grid.
 
 The projection method arises from the Helmholtz-Hodge decomposition of a vector field into divergence-free and irrotational components.
 It consists of the following two steps:
-1) Ignoring the pressure gradient, calculate a tentative velocity field $u^\*$ from: $\frac{u^*-u^n}{\Delta t} = -(u^n \cdot \nabla) u^n + \nu \nabla^2 u^n$.
-2) Project the tentative velocity field into the space of incompressible velocity fields using $u^{n+1}=u^\*- \Delta t \nabla p^{n+1}$.
-    - This requires the solution of a Poisson equation for the pressure field: $\nabla^2p^{n+1}=\frac{1}{\Delta t}\nabla \cdot u^\*$.
+1) Ignoring the pressure gradient, calculate a tentative velocity field $u^*$ from: $\frac{u^*-u^n}{\Delta t} = -(u^n \cdot \nabla) u^n + \nu \nabla^2 u^n$.
+2) Project the tentative velocity field into the space of incompressible velocity fields using $u^{n+1}=u^*- \Delta t \nabla p^{n+1}$.
+    - This requires the solution of a Poisson equation for the pressure field: $\nabla^2p^{n+1}=\frac{1}{\Delta t}\nabla \cdot u^*$.
 
 <!--\begin{equation} \label{eqn:proj_step_1}-->
 <!--\end{equation}-->
