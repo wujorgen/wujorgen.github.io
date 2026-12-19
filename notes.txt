@@ -1,0 +1,2 @@
+use the following command to convert jupyter notebooks (from https://www.greghilston.com/post/use_jupyter_notebook_as_hugo_blog_post/)
+!jupyter nbconvert --to markdown Untitled.ipynb
